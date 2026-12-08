@@ -4,81 +4,45 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>What should I work on first?</title>
-  <style>
-    :root {
-      --bg: #eef3f1;
-      --ink: #1e2a32;
-      --muted: #55646c;
-      --accent: #2f6f8f;
-      --accent-ink: #ffffff;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #141c21;
-        --ink: #e6eef0;
-        --muted: #9aaab2;
-        --accent: #6fb3d2;
-        --accent-ink: #10181c;
-      }
-    }
-    * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; }
-    body {
-      display: flex;
-      flex-direction: column;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      line-height: 1.6;
-    }
-    main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      max-width: 40rem;
-      margin: 0 auto;
-      padding: 3rem 1.5rem;
-    }
-    h1 {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(2.2rem, 7vw, 3.6rem);
-      line-height: 1.1;
-      margin: 0 0 1rem;
-    }
-    p {
-      color: var(--muted);
-      font-size: 1.1rem;
-      margin: 0 0 2rem;
-      max-width: 34rem;
-    }
-    a.button {
-      align-self: flex-start;
-      background: var(--accent);
-      color: var(--accent-ink);
-      padding: 0.75rem 1.4rem;
-      border-radius: 6px;
-      text-decoration: none;
-      font-weight: 600;
-    }
-    a.button:focus-visible {
-      outline: 3px solid var(--ink);
-      outline-offset: 3px;
-    }
-    footer {
-      padding: 1.5rem;
-      text-align: center;
-      color: var(--muted);
-      border-top: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <header class="site-header">
+    <a class="brand" href="index.html">Work on first</a>
+    <nav>
+      <a href="index.html" aria-current="page">Home</a>
+      <a href="assignments.html">Assignments</a>
+    </nav>
+  </header>
+
   <main>
     <h1>What should I work on first?</h1>
-    <p>Add your assignments and get a ranked list based on due dates, effort, and how much each one counts.</p>
-    <a class="button" href="assignments.html">Add assignments</a>
+    <p class="lead">Too much due at once? Add your assignments and get a ranked list, with a short reason for each pick.</p>
+    <div class="actions">
+      <a class="button" href="assignments.html">Add assignments</a>
+      <a class="button secondary" href="#how-it-works">How it works</a>
+    </div>
+
+    <section class="section" id="how-it-works">
+      <h2>How it works</h2>
+
+      <div class="card">
+        <h3>Add what's due</h3>
+        <p>Enter each assignment with its class, due date, and how big it feels.</p>
+      </div>
+
+      <div class="card">
+        <h3>Get a ranked list</h3>
+        <p>The AI weighs deadlines, effort, and grade weight, then explains why each one landed where it did.</p>
+      </div>
+
+      <div class="card">
+        <h3>Start at the top</h3>
+        <p>Tell it how much time you have tonight, and it will adjust the plan to fit.</p>
+      </div>
+    </section>
   </main>
-  <footer>Mei O'Reilly</footer>
+
+  <footer class="site-footer">Mei O'Reilly</footer>
 </body>
 </html>
