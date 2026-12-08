@@ -195,3 +195,58 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* 5. Assignments page */
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0 1rem;
+}
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.item:last-child { border-bottom: 0; }
+.item input[type="checkbox"] {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0.35rem 0 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+.item .body { flex: 1; min-width: 0; }
+.item .title { font-weight: 600; margin: 0; }
+.item .meta { color: var(--muted); font-size: 0.95rem; margin: 0; }
+.item.done .title { text-decoration: line-through; color: var(--muted); }
+.item .rank {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.4rem;
+  color: var(--accent);
+  min-width: 1.5rem;
+}
+.tag {
+  display: inline-block;
+  font-size: 0.85rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--ink);
+  margin-right: 0.35rem;
+}
+.tag.now { background: var(--highlight); color: #3a2f2b; }
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-button:hover { color: var(--ink); }
+.empty { color: var(--muted); margin: 0; }
+.note { color: var(--muted); font-size: 0.95rem; }
