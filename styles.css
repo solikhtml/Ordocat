@@ -154,6 +154,16 @@ main.centered {
 }
 .button.secondary:hover { background: var(--surface); }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 3.5rem;
+}
+
+.section { margin-top: 1rem; }
+.card p:last-child { margin-bottom: 0; }
+
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
