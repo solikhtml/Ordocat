@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your plan | Ordocat</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">Ordocat</a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="assignments.html">Assignments</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Your plan</h1>
+    <p id="status" class="lead" role="status">Ranking your assignments…</p>
+
+    <section class="card">
+      <div class="form-row">
+        <div>
+          <label for="hours">Hours free today (optional)</label>
+          <input id="hours" type="number" min="0" step="0.5" placeholder="2">
+        </div>
+      </div>
+      <div class="actions" style="margin-bottom: 0;">
+        <button id="rerun" class="button" type="button">Rank again</button>
+        <a class="button secondary" href="assignments.html">Back to assignments</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <p id="summary" style="display: none;"></p>
+      <div id="list"></div>
+      <p id="note" class="note" style="margin: 1rem 0 0;"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">Mei O'Reilly</footer>
+
+  <script>
+    var WORKER_URL = "";
+
+    var KEY = "ordocat:assignments";
+    var items = [];
+    try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { items = []; }
+    var active = items.filter(function (a) { return !a.done; });
+
+    function dueDate(a) {
+      var p = a.due.split("-");
+      return new Date(+p[0], +p[1] - 1, +p[2], 23, 59);
+    }
+    function daysLeft(a) { return (dueDate(a) - new Date()) / 86400000; }
+    function whenText(a) {
+      var d = daysLeft(a);
+      var label = dueDate(a).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      if (d < 0) return "Overdue, was due " + label;
+      if (d < 1) return "Due today";
+      if (d < 2) return "Due tomorrow";
+      return "Due " + label;
+    }
+    function sizeText(h) { return h <= 0.5 ? "Quick" : h <= 1.5 ? "Medium" : "Big"; }
+
+    function score(a) {
+      var d = Math.max(daysLeft(a), 0);
+      var s = a.weight * 1.5 + 10 / (d + 1) + a.hours / (d + 1);
+      if (daysLeft(a) < 0) s += 100;
+      return s;
+    }
+    function localReason(a) {
+      var bits = [], d = daysLeft(a);
+      if (d < 0) bits.push("it's already overdue");
+      else if (d < 1) bits.push("it's due today");
+      else if (d < 3) bits.push("it's due soon");
+      if (a.weight >= 3) bits.push("it counts a lot");
+      if (a.hours >= 4 && d < 7) bits.push("it's a big one, so start early");
+      if (!bits.length) bits.push("nothing else is more pressing");
+      return "Start here because " + bits.join(" and ") + ".";
+    }
+    function localRanking() {
+      var idx = active.map(function (a, i) { return i; });
+      idx.sort(function (x, y) { return score(active[y]) - score(active[x]); });
+      return idx.map(function (i) { return { id: i, reason: localReason(active[i]) }; });
+    }
+
+    function render(ranking, summary, note) {
+      var list = document.getElementById("list");
+      list.textContent = "";
+      var sum = document.getElementById("summary");
+      sum.style.display = summary ? "block" : "none";
+      sum.textContent = summary || "";
+      document.getElementById("note").textContent = note || "";
+
+      ranking.forEach(function (r, n) {
+        var a = active[r.id];
+        var row = document.createElement("div");
+        row.className = "item";
+
+        var num = document.createElement("div");
+        num.className = "rank";
+        num.textContent = n + 1;
+        row.appendChild(num);
+
+        var body = document.createElement("div");
+        body.className = "body";
+        var t = document.createElement("p");
+        t.className = "title";
+        t.textContent = a.name;
+        body.appendChild(t);
+        var m = document.createElement("p");
+        m.className = "meta";
+        m.textContent = (a.course ? a.course + " · " : "") + whenText(a) + " · " + sizeText(a.hours);
+        body.appendChild(m);
+        var why = document.createElement("p");
+        why.className = "meta";
+        why.textContent = r.reason;
+        body.appendChild(why);
+        row.appendChild(body);
+
+        list.appendChild(row);
+      });
+    }
+
+    function pad(n) { return ("0" + n).slice(-2); }
+
+    async function run() {
+      var status = document.getElementById("status");
+      document.getElementById("rerun").disabled = true;
+
+      if (!active.length) {
+        status.textContent = "You have no unfinished assignments. Add some, then come back.";
+        render([], "", "");
+        document.getElementById("rerun").disabled = false;
+        return;
+      }
+
+      status.textContent = "Ranking " + active.length + (active.length === 1 ? " assignment…" : " assignments…");
+
+      if (!WORKER_URL) {
+        render(localRanking(), "", "The AI isn't connected yet, so this is the built-in ranking based on due date, size, and weight.");
+        status.textContent = "Here's your plan.";
+        document.getElementById("rerun").disabled = false;
+        return;
+      }
+
+      var now = new Date();
+      var free = parseFloat(document.getElementById("hours").value);
+      var payload = {
+        today: now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()),
+        hoursFree: isNaN(free) ? null : free,
+        assignments: active.map(function (a, i) {
+          return { id: i, name: a.name, course: a.course, due: a.due, sizeHours: a.hours, weight: a.weight };
+        })
+      };
+
+      try {
+        var res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        var data = await res.json();
+        var seen = {}, ranking = [];
+        (data.ranking || []).forEach(function (r) {
+          if (typeof r.id === "number" && active[r.id] && !seen[r.id]) {
+            seen[r.id] = true;
+            ranking.push({ id: r.id, reason: String(r.reason || "") });
+          }
+        });
+        active.forEach(function (a, i) {
+          if (!seen[i]) ranking.push({ id: i, reason: localReason(a) });
+        });
+        render(ranking, String(data.summary || ""), "");
+        status.textContent = "Here's your plan.";
+      } catch (err) {
+        render(localRanking(), "", "Couldn't reach the AI, so this is the built-in ranking. Try again in a moment.");
+        status.textContent = "Here's your plan.";
+      }
+      document.getElementById("rerun").disabled = false;
+    }
+
+    document.getElementById("rerun").onclick = run;
+    run();
+  </script>
+</body>
+</html>
