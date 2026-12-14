@@ -49,6 +49,27 @@
     try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { items = []; }
     var active = items.filter(function (a) { return !a.done; });
 
+    var GKEY = "ordocat:grades";
+    var grades = {};
+    try { grades = JSON.parse(localStorage.getItem(GKEY)) || {}; } catch (e) { grades = {}; }
+    function courseKey(c) { return String(c || "").trim().toLowerCase(); }
+    function gradeFor(a) {
+      var g = grades[courseKey(a.course)];
+      return typeof g === "number" && isFinite(g) ? g : null;
+    }
+    function gradeBoost(a) {
+      var g = gradeFor(a);
+      if (g === null) return 0;
+      var f = g < 60 ? 3 : g < 70 ? 2 : g < 80 ? 1 : g < 90 ? 0.4 : 0;
+      return f * (a.weight / 2);
+    }
+    function gradeBit(a) {
+      var g = gradeFor(a);
+      if (g !== null && g < 80) return "your grade in " + (a.course || "this class") + " is " + g + "%, so it could help";
+      return null;
+    }
+
+
     function dueDate(a) {
       var p = a.due.split("-");
       return new Date(+p[0], +p[1] - 1, +p[2], 23, 59);
@@ -68,6 +89,7 @@
       var d = Math.max(daysLeft(a), 0);
       var s = a.weight * 1.5 + 10 / (d + 1) + a.hours / (d + 1);
       if (daysLeft(a) < 0) s += 100;
+      s += gradeBoost(a);
       return s;
     }
     function localReason(a) {
@@ -77,6 +99,8 @@
       else if (d < 3) bits.push("it's due soon");
       if (a.weight >= 3) bits.push("it counts a lot");
       if (a.hours >= 4 && d < 7) bits.push("it's a big one, so start early");
+      var gb = gradeBit(a);
+      if (gb) bits.push(gb);
       if (!bits.length) bits.push("nothing else is more pressing");
       return "Start here because " + bits.join(" and ") + ".";
     }
@@ -112,7 +136,8 @@
         body.appendChild(t);
         var m = document.createElement("p");
         m.className = "meta";
-        m.textContent = (a.course ? a.course + " · " : "") + whenText(a) + " · " + sizeText(a.hours);
+        var g = gradeFor(a);
+        m.textContent = (a.course ? a.course + " · " : "") + whenText(a) + " · " + sizeText(a.hours) + (g !== null ? " · Grade " + g + "%" : "");
         body.appendChild(m);
         var why = document.createElement("p");
         why.className = "meta";
@@ -152,7 +177,7 @@
         today: now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()),
         hoursFree: isNaN(free) ? null : free,
         assignments: active.map(function (a, i) {
-          return { id: i, name: a.name, course: a.course, due: a.due, sizeHours: a.hours, weight: a.weight };
+          return { id: i, name: a.name, course: a.course, due: a.due, sizeHours: a.hours, weight: a.weight, currentGrade: gradeFor(a) };
         })
       };
 
