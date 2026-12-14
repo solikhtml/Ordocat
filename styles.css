@@ -250,3 +250,75 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .link-button:hover { color: var(--ink); }
 .empty { color: var(--muted); margin: 0; }
 .note { color: var(--muted); font-size: 0.95rem; }
+
+/* 6. Presentation slides */
+main.wide { max-width: 64rem; }
+
+.slide-name {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+.slide-name p {
+  color: var(--muted);
+  margin: 0 auto;
+  max-width: none;
+}
+
+.hub {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+@media (max-width: 40rem) {
+  .hub { grid-template-columns: 1fr; }
+}
+
+.problem p {
+  font-size: 1.25rem;
+  line-height: 1.5;
+  margin-bottom: 1rem;
+  max-width: none;
+}
+
+.cards { display: grid; gap: 1rem; }
+a.card-link {
+  display: block;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.75rem var(--space);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+a.card-link:hover,
+a.card-link:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  color: var(--ink);
+}
+a.card-link h2 { margin-bottom: 0.4rem; }
+a.card-link p { color: var(--muted); margin: 0; }
+
+.takeaways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.takeaways .card { margin-bottom: 0; }
+.takeaways .card p { max-width: none; }
+
+/* 7. About section on the home page */
+.about {
+  margin-top: 3.5rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--line);
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+.card-grid .card { margin-bottom: 0; }
