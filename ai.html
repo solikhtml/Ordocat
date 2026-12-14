@@ -47,7 +47,14 @@
     var KEY = "ordocat:assignments";
     var items = [];
     try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { items = []; }
-    var active = items.filter(function (a) { return !a.done; });
+    function isNoPoints(name) {
+      return /\b(extra[\s-]?credit|bonus|ungraded|not graded|no points?|0 points?)\b/i.test(String(name || ""));
+    }
+    function isExtra(a) { return !!a.noPoints || isNoPoints(a.name); }
+    function isRecommended(a) { var g = gradeFor(a); return isExtra(a) && g !== null && g < 80; }
+    function isSkipped(a) { return isExtra(a) && !isRecommended(a); }
+    var active = [];
+    var skipped = [];
 
     var GKEY = "ordocat:grades";
     var grades = {};
@@ -101,6 +108,7 @@
       return s;
     }
     function localReason(a) {
+      if (isRecommended(a)) return "Recommended: extra credit could help raise your " + gradeFor(a) + "% grade in " + (a.course || "this class") + ".";
       var bits = [], d = daysLeft(a);
       if (d < 0) bits.push("it's already overdue");
       else if (d < 1) bits.push("it's due today");
@@ -125,6 +133,10 @@
       sum.style.display = summary ? "block" : "none";
       sum.textContent = summary || "";
       document.getElementById("note").textContent = note || "";
+      if (skipped.length) {
+        var extra = "Left out of the ranking (extra credit or no points): " + skipped.map(function (s) { return s.name; }).join(", ") + ".";
+        document.getElementById("note").textContent = (note ? note + " " : "") + extra;
+      }
 
       ranking.forEach(function (r, n) {
         var a = active[r.id];
@@ -147,6 +159,12 @@
         var g = gradeFor(a);
         m.textContent = (a.course ? a.course + " · " : "") + whenText(a) + " · " + sizeText(a.hours) + (g !== null ? " · Grade " + g + "%" : "");
         body.appendChild(m);
+        if (isRecommended(a)) {
+          var rec = document.createElement("span");
+          rec.className = "tag now";
+          rec.textContent = "Recommended";
+          body.appendChild(rec);
+        }
         var why = document.createElement("p");
         why.className = "meta";
         why.textContent = r.reason;
@@ -162,7 +180,8 @@
     function loadData() {
       try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { items = []; }
       try { grades = normalizeGrades(JSON.parse(localStorage.getItem(GKEY))); } catch (e) { grades = {}; }
-      active = items.filter(function (a) { return !a.done; });
+      active = items.filter(function (a) { return !a.done && !isSkipped(a); });
+      skipped = items.filter(function (a) { return !a.done && isSkipped(a); });
     }
 
     async function run() {
@@ -171,7 +190,7 @@
       document.getElementById("rerun").disabled = true;
 
       if (!active.length) {
-        status.textContent = "You have no unfinished assignments. Add some, then come back.";
+        status.textContent = skipped.length ? "Everything left is extra credit or has no points, so there is nothing to rank." : "You have no unfinished assignments. Add some, then come back.";
         render([], "", "");
         document.getElementById("rerun").disabled = false;
         return;
@@ -192,7 +211,7 @@
         today: now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()),
         hoursFree: isNaN(free) ? null : free,
         assignments: active.map(function (a, i) {
-          return { id: i, name: a.name, course: a.course, due: a.due, sizeHours: a.hours, weight: a.weight, currentGrade: gradeFor(a) };
+          return { id: i, name: a.name, course: a.course, due: a.due, sizeHours: a.hours, weight: a.weight, currentGrade: gradeFor(a), extraCredit: isRecommended(a) };
         })
       };
 
