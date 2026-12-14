@@ -51,8 +51,16 @@
 
     var GKEY = "ordocat:grades";
     var grades = {};
-    try { grades = JSON.parse(localStorage.getItem(GKEY)) || {}; } catch (e) { grades = {}; }
-    function courseKey(c) { return String(c || "").trim().toLowerCase(); }
+    function normalizeGrades(obj) {
+      var out = {};
+      Object.keys(obj || {}).forEach(function (k) {
+        var nk = courseKey(k);
+        if (nk && typeof obj[k] === "number") out[nk] = obj[k];
+      });
+      return out;
+    }
+    try { grades = normalizeGrades(JSON.parse(localStorage.getItem(GKEY))); } catch (e) { grades = {}; }
+    function courseKey(c) { return String(c || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
     function gradeFor(a) {
       var g = grades[courseKey(a.course)];
       return typeof g === "number" && isFinite(g) ? g : null;
@@ -151,7 +159,14 @@
 
     function pad(n) { return ("0" + n).slice(-2); }
 
+    function loadData() {
+      try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { items = []; }
+      try { grades = normalizeGrades(JSON.parse(localStorage.getItem(GKEY))); } catch (e) { grades = {}; }
+      active = items.filter(function (a) { return !a.done; });
+    }
+
     async function run() {
+      loadData();
       var status = document.getElementById("status");
       document.getElementById("rerun").disabled = true;
 
@@ -209,6 +224,7 @@
     }
 
     document.getElementById("rerun").onclick = run;
+    window.addEventListener("pageshow", function (e) { if (e.persisted) run(); });
     run();
   </script>
 </body>
