@@ -55,6 +55,8 @@
           </div>
         </div>
 
+        <label class="check"><input id="nopoints" type="checkbox"> Extra credit or no points (Ordocat will leave it out of the ranking)</label>
+
         <p id="form-error" class="note" role="alert" style="color: var(--ink);"></p>
         <button id="add-btn" class="button" type="button">Add assignment</button>
       </form>
@@ -146,6 +148,12 @@
       if (d < 2) return "Due tomorrow";
       return "Due " + label;
     }
+    function isNoPoints(name) {
+      return /\b(extra[\s-]?credit|bonus|ungraded|not graded|no points?|0 points?)\b/i.test(String(name || ""));
+    }
+    function isExtra(a) { return !!a.noPoints || isNoPoints(a.name); }
+    function isRecommended(a) { var g = gradeFor(a); return isExtra(a) && g !== null && g < 80; }
+    function isSkipped(a) { return isExtra(a) && !isRecommended(a); }
     function sizeText(h) { return h <= 0.5 ? "Quick" : h <= 1.5 ? "Medium" : "Big"; }
 
     function score(a) {
@@ -156,6 +164,7 @@
       return s;
     }
     function reason(a) {
+      if (isRecommended(a)) return "Recommended: extra credit could help raise your " + gradeFor(a) + "% grade in " + (a.course || "this class") + ".";
       var bits = [], d = daysLeft(a);
       if (d < 0) bits.push("it's already overdue");
       else if (d < 1) bits.push("it's due today");
@@ -206,7 +215,7 @@
           var v = parseFloat(inp.value);
           if (isNaN(v)) delete grades[courseKey(name)]; else grades[courseKey(name)] = v;
           try { localStorage.setItem(GKEY, JSON.stringify(grades)); } catch (e) {}
-          if (ranked) render();
+          render();
         };
         wrap.appendChild(lab);
         wrap.appendChild(inp);
@@ -220,13 +229,15 @@
       list.textContent = "";
       var active = items.filter(function (a) { return !a.done; });
       var done = items.filter(function (a) { return a.done; });
+      var skipped = ranked ? active.filter(isSkipped) : [];
+      if (ranked) active = active.filter(function (a) { return !isSkipped(a); });
       var order;
       if (ranked) {
         order = active.slice().sort(function (a, b) { return score(b) - score(a); });
       } else {
         order = active.slice().sort(function (a, b) { return dueDate(a) - dueDate(b); });
       }
-      order = order.concat(done);
+      order = order.concat(skipped, done);
 
       if (!order.length) {
         var p = document.createElement("p");
@@ -241,9 +252,10 @@
 
       order.forEach(function (a) {
         var row = document.createElement("div");
+        var isRanked = ranked && !a.done && !isSkipped(a);
         row.className = "item" + (a.done ? " done" : "");
 
-        if (ranked && !a.done) {
+        if (isRanked) {
           n++;
           var r = document.createElement("div");
           r.className = "rank";
@@ -270,7 +282,20 @@
         m.textContent = (a.course ? a.course + " · " : "") + whenText(a) + " · " + sizeText(a.hours);
         body.appendChild(m);
 
-        if (ranked && !a.done) {
+        if (isRecommended(a)) {
+          var rec = document.createElement("span");
+          rec.className = "tag now";
+          rec.textContent = "Recommended";
+          body.appendChild(rec);
+        }
+        if (isSkipped(a)) {
+          var np = document.createElement("span");
+          np.className = "tag";
+          np.textContent = ranked && !a.done ? "Extra credit or no points, not ranked" : "Extra credit or no points";
+          body.appendChild(np);
+        }
+
+        if (isRanked) {
           if (!isNaN(free) && free > 0 && used + a.hours <= free) {
             used += a.hours;
             var tag = document.createElement("span");
@@ -309,12 +334,14 @@
         due: due,
         hours: parseFloat(document.getElementById("size").value),
         weight: parseInt(document.getElementById("weight").value, 10),
+        noPoints: document.getElementById("nopoints").checked || isNoPoints(name),
         done: false
       });
       save();
       document.getElementById("name").value = "";
       document.getElementById("course").value = "";
       document.getElementById("due").value = "";
+      document.getElementById("nopoints").checked = false;
       render();
     };
 
@@ -353,7 +380,7 @@
           sum = sum.trim().replace(/\\,/g, ",").replace(/\\;/g, ";");
           var course = "", c = sum.match(/\s*\[([^\]]+)\]\s*$/);
           if (c) { course = c[1]; sum = sum.replace(c[0], ""); }
-          var a = { name: sum, course: course, due: due, hours: 1.5, weight: 2, done: false };
+          var a = { name: sum, course: course, due: due, hours: 1.5, weight: 2, noPoints: isNoPoints(sum), done: false };
           if (dueDate(a) < today) return;
           var dup = items.some(function (x) { return x.name === a.name && x.due === a.due; });
           if (!dup) { items.push(a); added++; }
