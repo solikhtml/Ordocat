@@ -283,20 +283,38 @@ main.wide { max-width: 64rem; }
 
 .cards { display: grid; gap: 1rem; }
 a.card-link {
+  position: relative;
   display: block;
   background: var(--surface);
   border: 1px solid var(--line);
+  border-left: 5px solid var(--accent);
   border-radius: var(--radius);
-  padding: 1.75rem var(--space);
+  padding: 1.75rem 3.25rem 1.75rem var(--space);
   color: var(--ink);
   text-decoration: none;
-  transition: border-color 0.15s, transform 0.15s;
+  box-shadow: 0 2px 8px rgba(58, 47, 43, 0.08);
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+a.card-link::after {
+  content: "\2192";
+  position: absolute;
+  right: 1.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.5rem;
+  color: var(--accent);
+  transition: transform 0.15s;
 }
 a.card-link:hover,
 a.card-link:focus-visible {
   border-color: var(--accent);
-  transform: translateY(-2px);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(58, 47, 43, 0.14);
   color: var(--ink);
+}
+a.card-link:hover::after,
+a.card-link:focus-visible::after {
+  transform: translate(4px, -50%);
 }
 a.card-link h2 { margin-bottom: 0.4rem; }
 a.card-link p { color: var(--muted); margin: 0; }
@@ -322,3 +340,11 @@ a.card-link p { color: var(--muted); margin: 0; }
   gap: 1rem;
 }
 .card-grid .card { margin-bottom: 0; }
+
+/* 8. Course label in the upper right corner of each slide */
+.slide-tag {
+  text-align: right;
+  padding: 0.6rem var(--space) 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
