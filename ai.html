@@ -221,7 +221,11 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        if (!res.ok) {
+          var t = "";
+          try { t = await res.text(); } catch (x) {}
+          throw new Error("HTTP " + res.status + " " + t.slice(0, 200));
+        }
         var data = await res.json();
         var seen = {}, ranking = [];
         (data.ranking || []).forEach(function (r) {
@@ -236,7 +240,7 @@
         render(ranking, String(data.summary || ""), "");
         status.textContent = "Here's your plan.";
       } catch (err) {
-        render(localRanking(), "", "Couldn't reach the AI, so this is the built-in ranking. Try again in a moment.");
+        render(localRanking(), "", "Couldn't reach the AI (" + err.message + "), so this is the built-in ranking.");
         status.textContent = "Here's your plan.";
       }
       document.getElementById("rerun").disabled = false;
